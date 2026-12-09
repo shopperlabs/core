@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Shopper\Core\Database\Factories\OrderFactory;
 use Shopper\Core\Enum\OrderStatus;
@@ -38,6 +38,9 @@ use Shopper\Core\Traits\HasPaymentStatusTransitions;
  * @property-read ?int $zone_id
  * @property-read ?int $shipping_address_id
  * @property-read ?int $shipping_option_id
+ * @property-read ?int $shipping_carrier_id
+ * @property-read ?string $shipping_service_code
+ * @property-read ?string $shipping_service_name
  * @property-read ?int $payment_method_id
  * @property-read ?int $billing_address_id
  * @property-read ?int $customer_id
@@ -53,9 +56,10 @@ use Shopper\Core\Traits\HasPaymentStatusTransitions;
  * @property-read ShippingStatus $shipping_status
  * @property-read array<string, mixed>|null $metadata
  * @property-read ?CarrierOption $shippingOption
+ * @property-read ?Carrier $shippingCarrier
  * @property-read ?OrderAddress $shippingAddress
  * @property-read ?OrderAddress $billingAddress
- * @property-read ?OrderRefund $refund
+ * @property-read Collection<int, OrderRefund> $refunds
  * @property-read ?Discount $discount
  * @property-read ?PaymentMethod $paymentMethod
  * @property-read ?Zone $zone
@@ -65,6 +69,7 @@ use Shopper\Core\Traits\HasPaymentStatusTransitions;
  * @property-read Collection<int, OrderItem> $items
  * @property-read Collection<int, OrderPromotion> $promotions
  * @property-read Collection<int, OrderShipping> $shippings
+ * @property-read Collection<int, OrderTaxLine> $taxLines
  * @property-read Collection<int, Order> $children
  */
 class Order extends Model implements OrderContract
@@ -164,12 +169,12 @@ class Order extends Model implements OrderContract
 
     public function isPaid(): bool
     {
-        return $this->payment_status === PaymentStatus::Paid;
+        return in_array($this->payment_status, PaymentStatus::paidOrPartiallyRefunded(), strict: true);
     }
 
     public function allowsDownloads(): bool
     {
-        return in_array($this->payment_status, [PaymentStatus::Paid, PaymentStatus::PartiallyRefunded], strict: true);
+        return $this->isPaid();
     }
 
     public function isPaymentPending(): bool
@@ -268,11 +273,11 @@ class Order extends Model implements OrderContract
     }
 
     /**
-     * @return HasOne<OrderRefund, $this>
+     * @return HasMany<OrderRefund, $this>
      */
-    public function refund(): HasOne
+    public function refunds(): HasMany
     {
-        return $this->hasOne(OrderRefund::class);
+        return $this->hasMany(OrderRefund::class);
     }
 
     /**
@@ -308,11 +313,27 @@ class Order extends Model implements OrderContract
     }
 
     /**
+     * @return MorphMany<OrderTaxLine, $this>
+     */
+    public function taxLines(): MorphMany
+    {
+        return $this->morphMany(OrderTaxLine::class, 'taxable');
+    }
+
+    /**
      * @return BelongsTo<CarrierOption, $this>
      */
     public function shippingOption(): BelongsTo
     {
         return $this->belongsTo(CarrierOption::class, 'shipping_option_id');
+    }
+
+    /**
+     * @return BelongsTo<Carrier, $this>
+     */
+    public function shippingCarrier(): BelongsTo
+    {
+        return $this->belongsTo(Carrier::class, 'shipping_carrier_id');
     }
 
     protected static function booted(): void

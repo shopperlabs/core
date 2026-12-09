@@ -6,7 +6,7 @@ namespace Shopper\Core\Models\Contracts;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Shopper\Core\Enum\OrderStatus;
 use Shopper\Core\Enum\PaymentStatus;
 
@@ -66,11 +66,15 @@ interface Order
 
     public function zone(): BelongsTo;
 
-    public function refund(): HasOne;
+    public function refunds(): HasMany;
 
     public function items(): HasMany;
 
     public function promotions(): HasMany;
 
     public function shippingOption(): BelongsTo;
+
+    public function shippingCarrier(): BelongsTo;
+
+    public function taxLines(): MorphMany;
 }

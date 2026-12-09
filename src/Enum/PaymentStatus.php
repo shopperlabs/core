@@ -44,6 +44,22 @@ enum PaymentStatus: string implements HasColor, HasIcon, HasLabel
     }
 
     /**
+     * @return array<int, self>
+     */
+    public static function paidOrPartiallyRefunded(): array
+    {
+        return [self::Paid, self::PartiallyRefunded];
+    }
+
+    /**
+     * @return array<int, self>
+     */
+    public static function uncollected(): array
+    {
+        return [self::Pending, self::Authorized];
+    }
+
+    /**
      * @return array<string, array<int, self>>
      */
     public static function transitions(): array
@@ -54,7 +70,7 @@ enum PaymentStatus: string implements HasColor, HasIcon, HasLabel
             self::Paid->value => [self::PartiallyRefunded, self::Refunded],
             self::PartiallyRefunded->value => [self::PartiallyRefunded, self::Refunded],
             self::Refunded->value => [],
-            self::Voided->value => [],
+            self::Voided->value => [self::Paid],
         ];
     }
 

@@ -67,6 +67,8 @@ final class DefaultWebhookPayloadSerializer implements WebhookPayloadSerializer
      */
     private function shipmentData(OrderShipping $shipment): array
     {
+        $shipment->loadMissing(['order', 'carrier']);
+
         $order = $shipment->getAttribute('order');
         $carrier = $shipment->getAttribute('carrier');
 
@@ -91,6 +93,8 @@ final class DefaultWebhookPayloadSerializer implements WebhookPayloadSerializer
      */
     private function orderData(Order $order): array
     {
+        $order->loadMissing('shippingCarrier');
+
         return [
             'id' => $order->getAttribute('public_id'),
             'number' => $order->getAttribute('number'),
@@ -99,8 +103,13 @@ final class DefaultWebhookPayloadSerializer implements WebhookPayloadSerializer
             'shipping_status' => $order->getAttribute('shipping_status')?->value,
             'price_amount' => $order->getAttribute('price_amount'),
             'tax_amount' => $order->getAttribute('tax_amount'),
+            'tax_inclusive' => $order->getAttribute('tax_inclusive'),
             'shipping_amount' => $order->getAttribute('shipping_amount'),
+            'shipping_tax_total' => (int) $order->taxLines()->sum('amount'),
+            'shipping_carrier_name' => $order->getAttribute('shippingCarrier')?->getAttribute('name'),
+            'shipping_service_name' => $order->getAttribute('shipping_service_name'),
             'currency_code' => $order->getAttribute('currency_code'),
+            'locale' => $order->getAttribute('locale'),
             'email' => $order->getAttribute('email'),
             'created_at' => $order->getAttribute('created_at')?->toIso8601String(),
         ];
